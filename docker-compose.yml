@@ -1,0 +1,63 @@
+version: '3.9'
+
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: massive-uploads-backend
+    restart: unless-stopped
+    volumes:
+      - ./backend:/var/www/html
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    environment:
+      - DB_CONNECTION=mysql
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_DATABASE=massive_uploads
+      - DB_USERNAME=root
+      - DB_PASSWORD=root
+    networks:
+      - massive_network
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: massive-uploads-frontend
+    restart: unless-stopped
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "3001:3000"
+    depends_on:
+      - backend
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000
+    networks:
+      - massive_network
+
+  db:
+    image: mysql:8.0
+    container_name: massive-uploads-db
+    restart: unless-stopped
+    command: --local-infile=1
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: massive_uploads
+    ports:
+      - "3206:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./mysql/my.cnf:/etc/mysql/conf.d/my.cnf
+    networks:
+      - massive_network
+
+volumes:
+  db_data:
+
+networks:
+  massive_network:
+    driver: bridge
